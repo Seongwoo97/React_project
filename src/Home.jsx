@@ -2,24 +2,49 @@ import BoardIndex from "./pages/BoardIndex";
 import BoardEdit from "./pages/BoardEdit";
 import BoardView from "./pages/BoardView";
 import BoardWrite from "./pages/BoardWrite";
+
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+
 import mockPosts from "./data/mockPosts";
 
-function Home(){
+function Home() {
+  const [posts, setPosts] = useState(() => {
+    const savedPosts = localStorage.getItem("posts");
 
-    const [posts, setPosts] = useState(mockPosts);
+    if (savedPosts) {
+      return JSON.parse(savedPosts);
+    }
 
-    return(
-        <BrowserRouter>
-            <Routes>
-                <Route path="/" element={<BoardIndex posts={posts}/>}/>
-                <Route path="/view/:no" element={<BoardView posts= {posts} setPosts={setPosts}/>}/>
-                <Route path="/write" element={<BoardWrite posts= {posts} setPosts={setPosts}/>}/>
-                <Route path="/edit/:no" element={<BoardEdit posts= {posts} setPosts={setPosts}/>}/>
-            </Routes>
-        
-        </BrowserRouter>
-    )
+    return mockPosts;
+  });
+
+  useEffect(() => {
+    localStorage.setItem("posts", JSON.stringify(posts));
+  }, [posts]);
+
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<BoardIndex posts={posts} />} />
+
+        <Route
+          path="/view/:no"
+          element={<BoardView posts={posts} setPosts={setPosts} />}
+        />
+
+        <Route
+          path="/write"
+          element={<BoardWrite posts={posts} setPosts={setPosts} />}
+        />
+
+        <Route
+          path="/edit/:no"
+          element={<BoardEdit posts={posts} setPosts={setPosts} />}
+        />
+      </Routes>
+    </BrowserRouter>
+  );
 }
-export default Home
+
+export default Home;

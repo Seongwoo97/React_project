@@ -1,64 +1,112 @@
-import { Link, useParams } from "react-router-dom"
-import { useEffect } from "react"
+import { Link, useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
 
-function BoardView({ posts, setPosts }){
+import BoardLayout from "../components/layout/BoardLayout";
+import TrendGuide from "../components/trend/TrendGuide";
+import PostDetail from "../components/board/PostDetail";
+import ReactionBox from "../components/board/ReactionBox";
 
-    const {no}= useParams();
+function BoardView({ posts, setPosts }) {
+  const { no } = useParams();
 
-    useEffect(()=> {
-        setPosts((prevPosts) =>
-            prevPosts.map((post) =>
-                post.no === Number(no)
-                    ? {...post, views: post.views + 1}
-                : post
-            )
-        );
-    }, [no, setPosts]);
+  const [commentText, setCommentText] = useState("");
 
+  useEffect(() => {
+    setPosts((prevPosts) =>
+      prevPosts.map((post) =>
+        post.no === Number(no)
+          ? { ...post, views: post.views + 1 }
+          : post
+      )
+    );
+  }, [no, setPosts]);
 
-    const post = posts.find((item) => item.no === Number(no));
+  const post = posts.find((item) => item.no === Number(no));
 
-    if (!post) {
-        return(
-            <div className="board_wrap">
-                <h2>게시글을 찾을 수 없습니다.</h2>
-                <Link to="/">목록으로</Link>
+  function handleLike() {
+    setPosts((prevPosts) =>
+      prevPosts.map((item) =>
+        item.no === Number(no)
+          ? { ...item, likes: item.likes + 1 }
+          : item
+      )
+    );
+  }
 
-            </div>
-        );
-    }
+  function handleAddComment(e) {
+  e.preventDefault();
 
-    return(
-        <div className="board_wrap">
-            <div className="board_title">
-                <h2>게시글 상세보기</h2>
-                <p>선택한 게시글의 내용을 확인할 수 있습니다</p>
-            </div>
+  if (commentText.trim() === "") {
+    alert("댓글 내용을 입력해주세요.");
+    return;
+  }
 
-            <div className="board_view">
-                <div className="title">{post.title}</div>
+  const newComment = {
+    id: Date.now(),
+    writer: "익명",
+    content: commentText,
+    createdAt: new Date().toISOString().slice(0, 10),
+  };
 
-                <div className="info">
-                    <span>번호: {post.no}</span>
-                    <span>카테고리: {post.category}</span>
-                    <span>글쓴이: {post.writer}</span>
-                    <span>작성일: {post.createdAt}</span>
-                    <span>조회수: {post.views}</span>
-                    <span>좋아요: {post.likes}</span>
-                </div>
-
-                <div className="content">
-                    {post.content}
-                </div>
-            </div>
-
-            <div className="bt_wrap">
-                <Link to="/">목록</Link>
-                <Link to={`/edit/${post.no}`} className="on">수정</Link>
-
-            </div>
-
-        </div>
+  setPosts((prevPosts) =>
+    prevPosts.map((item) =>
+      item.no === Number(no)
+        ? {
+            ...item,
+            comments: [...(item.comments || []), newComment],
+          }
+        : item
     )
+  );
+
+  setCommentText("");
 }
-export default BoardView
+
+function handleDeleteComment(commentId) {
+  setPosts((prevPosts) =>
+    prevPosts.map((item) =>
+      item.no === Number(no)
+        ? {
+            ...item,
+            comments: (item.comments || []).filter(
+              (comment) => comment.id !== commentId
+            ),
+          }
+        : item
+    )
+  );
+}
+
+  if (!post) {
+    return (
+      <BoardLayout right={<TrendGuide posts={posts} mode="view" />}>
+        <section className="page_card">
+          <h2>게시글을 찾을 수 없습니다.</h2>
+          <Link to="/" className="primary_btn">목록으로</Link>
+        </section>
+      </BoardLayout>
+    );
+  }
+
+  return (
+    <BoardLayout right={<TrendGuide posts={posts} mode="view" />}>
+      <PostDetail post={post} />
+      <ReactionBox
+        post={post}
+        commentText={commentText}
+        setCommentText={setCommentText}
+        onLike={handleLike}
+        onAddComment={handleAddComment}
+        onDeleteComment={handleDeleteComment}
+      />
+
+      <div className="bottom_actions">
+        <Link to="/" className="outline_btn">
+          목록으로
+        </Link>
+      </div>
+    </BoardLayout>
+  );
+}
+
+export default BoardView;

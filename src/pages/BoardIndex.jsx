@@ -1,52 +1,81 @@
-import { Link } from "react-router-dom"
+import { useState } from "react";
+import { Link } from "react-router-dom";
 
-function BoardIndex({posts}){
-    return(
-        <div className="board_wrap">
-            <div className="board_title">
-                <h2>자유 게시판</h2>
-                <p>현재 인기 토픽을 확인하고 자유롭게 글을 작성해보세요</p>
-            </div>
+import BoardLayout from "../components/layout/BoardLayout";
+import TopBar from "../components/layout/TopBar";
+import TrendGuide from "../components/trend/TrendGuide";
+import BoardTable from "../components/board/BoardTable";
+import SummaryCards from "../components/board/SummaryCards";
 
-            <div className="board_list_wrap">
-                <table className="board_list">
-                    <thead>
-                        <tr>
-                        <th>번호</th>
-                        <th>카테고리</th>
-                        <th>제목</th>
-                        <th>글쓴이</th>
-                        <th>작성일</th>
-                        <th>조회수</th>
-                        <th>좋아요</th>
-                        </tr>
-                    </thead>
+function BoardIndex({ posts }) {
+  const [keyword, setKeyword] = useState("");
+  const [category, setCategory] = useState("전체");
+  const [sortType, setSortType] = useState("latest");
 
-                    <tbody>
-                        {posts.map((post)=>(
-                            <tr key={post.no}>
-                                <td>{post.no}</td>
-                                <td>{post.category}</td>
-                                <td><Link to={`/view/${post.no}`}>{post.title}</Link></td>
-                                <td>{post.writer}</td>
-                                <td>{post.createAt}</td>
-                                <td>{post.views}</td>
-                                <td>{post.likes}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
+  let filteredPosts = [...posts];
 
-                <div className="bt_wrap">
-                    <Link to="/write" className="on">
-                        글쓰기
-                    </Link>
+  if (category !== "전체") {
+    filteredPosts = filteredPosts.filter((post) => post.category === category);
+  }
 
-                </div>
+  if (keyword.trim() !== "") {
+    const searchText = keyword.trim().toLowerCase();
 
-            </div>
+    filteredPosts = filteredPosts.filter((post) => {
+      return (
+        post.title.toLowerCase().includes(searchText) ||
+        post.content.toLowerCase().includes(searchText) ||
+        post.writer.toLowerCase().includes(searchText)
+      );
+    });
+  }
 
+  if (sortType === "latest") {
+    filteredPosts.sort((a, b) => b.no - a.no);
+  }
+
+  if (sortType === "views") {
+    filteredPosts.sort((a, b) => b.views - a.views);
+  }
+
+  if (sortType === "likes") {
+    filteredPosts.sort((a, b) => b.likes - a.likes);
+  }
+
+  return (
+    <BoardLayout
+      topBar={
+        <TopBar
+          keyword={keyword}
+          setKeyword={setKeyword}
+          category={category}
+          setCategory={setCategory}
+          sortType={sortType}
+          setSortType={setSortType}
+        />
+      }
+      right={<TrendGuide posts={posts} mode="index" />}
+    >
+      <SummaryCards posts={posts} />
+      
+      <section className="page_card">
+        <div className="section_header">
+          <div>
+            <h2>최근 게시글</h2>
+            <p>
+              총 {filteredPosts.length}개의 게시글이 검색되었습니다.
+            </p>
+          </div>
+
+          <Link to="/write" className="primary_btn">
+            + 글쓰기
+          </Link>
         </div>
-    )
+
+        <BoardTable posts={filteredPosts} />
+      </section>
+    </BoardLayout>
+  );
 }
-export default BoardIndex
+
+export default BoardIndex;
